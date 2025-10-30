@@ -84,17 +84,26 @@ export class Workspace extends Sandbox<Env> {
       sandboxNamespace,
       id,
     ) as unknown as DurableObjectStub<Workspace>;
+    sandbox.ensureViteServerStarted();
     return sandbox;
   }
 
   private preview: Preview | undefined;
-  private viteServerReady: Promise<void>;
+  private viteServerReady: Deferred<void> = makeDeferred<void>();
   private viteServerProcessId: string | undefined;
+  private viteServerInitiated: boolean = false;
 
   constructor(ctx: DurableObject['ctx'], env: Env) {
     super(ctx, env);
     console.log('Creating new Workspace instance');
-    this.viteServerReady = this.startViteServer();
+  }
+
+  public ensureViteServerStarted() {
+    if (!this.viteServerInitiated) {
+      console.log('Starting Vite server on first access');
+      this.startViteServer();
+      this.viteServerInitiated = true;
+    }
   }
 
   private isViteServerLogReady(chunk: string): boolean {
@@ -102,8 +111,6 @@ export class Workspace extends Sandbox<Env> {
   }
 
   private async startViteServer(): Promise<void> {
-    const deferred = makeDeferred<void>();
-
     const process = await this.startProcess('pnpm --filter renderer start');
     this.viteServerProcessId = process.id;
 
@@ -123,17 +130,15 @@ export class Workspace extends Sandbox<Env> {
       (chunk) => {
         if (this.isViteServerLogReady(chunk)) {
           console.log('✓ Vite dev server is ready');
-          deferred.resolve();
+          this.viteServerReady.resolve();
           return false;
         }
         return true;
       },
       (error) => {
-        deferred.reject(error);
+        this.viteServerReady.reject(error);
       },
     );
-
-    return deferred.promise;
   }
 
   async exposePreviewPort(): Promise<void> {
@@ -154,27 +159,21 @@ export class Workspace extends Sandbox<Env> {
   }
 
   async getViteServerProcessId(): Promise<string> {
-    const isReady = await this.isReady();
-    if (!this.viteServerProcessId || !isReady) {
+    if (!this.viteServerProcessId) {
       throw new Error('Vite server process not started');
     }
     return this.viteServerProcessId;
   }
 
-  async isReady(): Promise<boolean> {
-    try {
-      await Promise.race([
-        this.viteServerReady,
-        new Promise((_, reject) =>
-          setTimeout(
-            () => reject(new Error('Vite server startup timeout')),
-            VITE_SERVER_STARTUP_TIMEOUT_MS,
-          ),
+  async isReady(): Promise<void> {
+    await Promise.race([
+      this.viteServerReady.promise,
+      new Promise((_, reject) =>
+        setTimeout(
+          () => reject(new Error('Vite server startup timeout')),
+          VITE_SERVER_STARTUP_TIMEOUT_MS,
         ),
-      ]);
-      return true;
-    } catch {
-      return false;
-    }
+      ),
+    ]);
   }
 }

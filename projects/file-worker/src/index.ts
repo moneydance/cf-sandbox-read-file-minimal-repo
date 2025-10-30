@@ -26,22 +26,52 @@ app.get('/', (c) => {
   return c.text(
     `Available endpoints:
   POST /workspace/create - Create a new workspace
+  GET /workspace/:id/preview - Get preview URL (waits for Vite to be ready)
   GET /workspace/:id/files - List files in a workspace`,
   );
 });
 
+const getPreviewUrlParamSchema = z.object({
+  id: z.string(),
+});
+
+app.get(
+  '/workspace/:id/preview',
+  zValidator('param', getPreviewUrlParamSchema),
+  async (c) => {
+    const { id } = c.req.valid('param');
+
+    try {
+      const workspace = await Workspace.provision(c.env.Sandbox, id);
+      await workspace.isReady();
+      await workspace.exposePreviewPort();
+      const previewUrl = await workspace.getPreviewUrl();
+
+      return c.json({
+        workspaceId: id,
+        previewUrl,
+      });
+    } catch (error) {
+      console.error('Error getting preview URL:', error);
+      return c.json(
+        {
+          error: 'Failed to get preview URL',
+          details: error instanceof Error ? error.message : String(error),
+        },
+        500,
+      );
+    }
+  },
+);
+
 // Create workspace endpoint
 app.post('/workspace/create', async (c) => {
   const id = crypto.randomUUID();
-  const workspace = await Workspace.provision(c.env.Sandbox, id);
-  await workspace.isReady();
-  await workspace.exposePreviewPort();
-  const previewUrl = await workspace.getPreviewUrl();
+  await Workspace.provision(c.env.Sandbox, id);
 
   return c.json(
     {
       workspaceId: id,
-      previewUrl: previewUrl,
     },
     201,
   );
