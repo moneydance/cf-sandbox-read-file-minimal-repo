@@ -1,0 +1,19 @@
+# syntax=docker.io/docker/dockerfile:1.7-labs
+########## INSTALLER ##############
+FROM node:20-alpine AS installer
+WORKDIR /app
+RUN npm install -g pnpm@latest
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY projects/renderer/package.json ./projects/renderer/package.json
+RUN pnpm install --frozen-lockfile
+COPY projects/renderer ./projects/renderer
+########## SANDBOX ##############
+FROM docker.io/cloudflare/sandbox:0.4.11
+RUN npm install -g pnpm@latest
+COPY --from=installer /app /workspace
+# Expose Vite dev server port
+EXPOSE 8000
+# Expose Sandbox port
+EXPOSE 3000
+# Start sandbox server
+CMD ["./startup.sh"]

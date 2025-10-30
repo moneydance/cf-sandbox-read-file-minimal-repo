@@ -1,0 +1,48 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "file-worker-sandbox",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-10-29",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "WORKER_HOSTNAME": "localhost:8787"
+  },
+  "routes": [],
+  "containers": [
+    {
+      "name": "file-worker-sandbox-workspace",
+      "class_name": "Sandbox",
+      "image": "Dockerfile.local",
+      "image_build_context": "../../",
+      "max_instances": 3,
+      "rollout_active_grace_period": 60,
+      "rollout_step_percentage": [
+        100
+      ],
+      "instance_type": "basic"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "class_name": "Sandbox",
+        "name": "Sandbox"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "new_sqlite_classes": [
+        "Sandbox"
+      ],
+      "tag": "v1"
+    }
+  ],
+  "preview_urls": true
+}
+

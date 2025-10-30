@@ -1,0 +1,19 @@
+{
+  "name": "cf-sandbox-minimal",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal Cloudflare Sandbox for File Operations",
+  "scripts": {
+    "file-worker:types": "pnpm --filter file-worker types",
+    "file-worker:deploy": "pnpm --filter file-worker deploy-wrangler",
+    "file-worker:dev": "pnpm --filter file-worker dev",
+    "file-worker:delete": "pnpm --filter file-worker delete-wrangler",
+    "file-worker:tail": "pnpm --filter file-worker tail-wrangler"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2"
+  },
+  "packageManager": "pnpm@10.18.3"
+}
+

@@ -1,0 +1,27 @@
+{
+  "name": "file-worker",
+  "description": "Minimal Worker for File Operations",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "types": "wrangler types worker-configuration.d.ts --config wrangler.local.json",
+    "deploy-wrangler": "wrangler deploy --config wrangler.local.json",
+    "delete-wrangler": "wrangler delete --config wrangler.local.json",
+    "tail-wrangler": "wrangler tail --config wrangler.local.json",
+    "dev": "wrangler dev --config wrangler.local.json"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "typescript": "^5.8.3",
+    "wrangler": "^4.25.0"
+  },
+  "dependencies": {
+    "@cloudflare/containers": "^0.0.28",
+    "@cloudflare/sandbox": "^0.4.11",
+    "@hono/zod-validator": "^0.7.3",
+    "hono": "^4.8.2",
+    "zod": "^4.1.12"
+  }
+}
+
