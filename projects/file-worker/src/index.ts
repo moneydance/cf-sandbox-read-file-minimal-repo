@@ -34,14 +34,10 @@ app.get('/', (c) => {
 app.post('/workspace/create', async (c) => {
   const id = crypto.randomUUID();
   const workspace = await Workspace.provision(c.env.Sandbox, id);
-  await workspace.isReady();
-  await workspace.exposePreviewPort();
-  const previewUrl = await workspace.getPreviewUrl();
 
   return c.json(
     {
       workspaceId: id,
-      previewUrl: previewUrl,
     },
     201,
   );
@@ -67,7 +63,6 @@ app.get(
 
     try {
       const workspace = await Workspace.provision(c.env.Sandbox, id);
-      await workspace.isReady();
 
       const fullPath = resolveSandboxPath(path);
       console.log(`Listing files at: ${fullPath}`);
